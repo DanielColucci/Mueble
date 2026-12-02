@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>Modelador 3D de Base para TV — Medidas Reales y Plano de Corte</title>
+  <meta name="description" content="Configurador 3D y plano de corte 2D a escala real para diseñar la cubierta perfecta de tu mueble tubular de TV con muescas para tubos redondos." />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3L3 8l9 5 9-5-9-5z" />
+            <path d="M3 16l9 5 9-5" />
+            <path d="M3 12l9 5 9-5" />
+          </svg>
+        </div>
+        <div>
+          <h1>Base TV 3D <span class="badge-scale">1:1 cm</span></h1>
+          <p class="brand-sub">Modelador real para mueble tubular</p>
+        </div>
+      </div>
+
+      <!-- View Switcher -->
+      <div class="view-switcher" role="tablist" aria-label="Modo de vista">
+        <button class="seg-btn active" data-view="3d" role="tab" aria-selected="true">3D</button>
+        <button class="seg-btn" data-view="2d" role="tab" aria-selected="false">Plano 2D</button>
+        <button class="seg-btn hide-mobile" data-view="split" role="tab" aria-selected="false">Dividida</button>
+      </div>
+
+      <!-- Live Safety Badge -->
+      <div id="safetyBadge" class="safety-badge status-ok" title="Estado de estabilidad de la TV">
+        <span class="safety-dot"></span>
+        <span id="safetyBadgeText">TV Segura</span>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Viewport Area (3D + 2D Blueprint) -->
+      <section class="stage" id="stage" data-view="3d">
+        <!-- 3D Pane -->
+        <div class="pane pane-3d" id="pane3d">
+          <div id="canvas3d" class="canvas-3d" aria-label="Visor 3D interactivo"></div>
+
+          <!-- Floating Camera Controls -->
+          <div class="floating-bar floating-top-left">
+            <button class="chip-btn" data-cam="perspective" title="Vista perspectiva">3D</button>
+            <button class="chip-btn" data-cam="front" title="Vista frontal">Frontal</button>
+            <button class="chip-btn" data-cam="top" title="Vista superior">Arriba</button>
+            <button class="chip-btn" data-cam="under" title="Vista inferior (encaje de tubos)">Abajo</button>
+          </div>
+
+          <!-- Floating Visibility Toggles -->
+          <div class="floating-bar floating-top-right">
+            <button class="chip-btn active" id="toggleTV" title="Mostrar u ocultar TV">TV</button>
+            <button class="chip-btn" id="toggleBox" title="Comparar con caja actual de cartón (122×74 cm)">Caja</button>
+            <button class="chip-btn active" id="toggleSpeakers" title="Mostrar bocinas del mueble">Bocinas</button>
+            <button class="chip-btn active" id="toggleDims" title="Mostrar cotas 3D">Cotas</button>
+            <button class="chip-btn" id="toggleXray" title="Hacer tablero semitransparente">Rayos X</button>
+          </div>
+        </div>
+
+        <!-- 2D Blueprint Pane -->
+        <div class="pane pane-2d" id="pane2d">
+          <div id="blueprintContainer" class="blueprint-container" aria-label="Plano de corte 2D a escala"></div>
+          <div class="bp-legend">
+            <span><i class="dot dot-cyan"></i>Tablero</span>
+            <span><i class="dot dot-green"></i>Centro y TV</span>
+            <span><i class="dot dot-amber"></i>Alas</span>
+            <span><i class="dot dot-pink"></i>Muescas</span>
+          </div>
+        </div>
+
+        <!-- Bottom Live Summary Strip (The 5 Key Measurements from Photo 2) -->
+        <div class="summary-strip" id="summaryStrip">
+          <div class="kpi">
+            <span class="kpi-label">Tablero</span>
+            <strong id="kpiBoard">122 × 50 cm</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Centro</span>
+            <strong id="kpiCenter">71.6 cm</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Alas (×2)</span>
+            <strong id="kpiWing">20.8 cm</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Muesca (×4)</span>
+            <strong id="kpiNotch">4.4 × 4.2 cm</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Tubo Ø</span>
+            <strong id="kpiTube">4.0 cm</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- Control Panel (Sidebar on Desktop, Collapsible Bottom Sheet on Mobile) -->
+      <aside class="panel" id="controlPanel">
+        <!-- Mobile Drawer Handle -->
+        <button class="sheet-handle" id="sheetHandle" aria-label="Expandir o contraer controles">
+          <span class="handle-bar"></span>
+          <span class="handle-label" id="sheetHandleLabel">Controles y Medidas ▲</span>
+        </button>
+
+        <!-- Panel Navigation Tabs -->
+        <nav class="panel-tabs" role="tablist">
+          <button class="tab-btn active" data-tab="ajustar" role="tab">Ajustar</button>
+          <button class="tab-btn" data-tab="calculos" role="tab">Cálculos</button>
+          <button class="tab-btn" data-tab="seguridad" role="tab">Seguridad</button>
+          <button class="tab-btn" data-tab="exportar" role="tab">Exportar</button>
+        </nav>
+
+        <div class="panel-body">
+          <!-- TAB 1: AJUSTAR -->
+          <div class="tab-pane active" id="tab-ajustar">
+            <!-- Quick Presets -->
+            <div class="section-block">
+              <div class="section-title">Configuraciones rápidas</div>
+              <div class="preset-grid" id="presetGrid"></div>
+            </div>
+
+            <!-- Piece Type -->
+            <div class="section-block">
+              <div class="section-title">Tipo de pieza / encaje</div>
+              <div class="mode-cards" id="modeCards">
+                <button class="mode-card active" data-mode="notches">
+                  <strong>Muescas en U</strong>
+                  <span>Tu boceto (4 cortes)</span>
+                </button>
+                <button class="mode-card" data-mode="holes">
+                  <strong>Orificios Ø</strong>
+                  <span>4 barrenos cerrados</span>
+                </button>
+                <button class="mode-card" data-mode="solid_stop">
+                  <strong>Sólido + Tope</strong>
+                  <span>Sin cortar el borde</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Board Dimensions -->
+            <div class="section-block">
+              <div class="section-title">Medidas de tu nueva pieza</div>
+              <div id="boardControls" class="controls-list"></div>
+
+              <div class="field-row">
+                <label for="materialSelect">Material</label>
+                <select id="materialSelect" class="select-input"></select>
+              </div>
+            </div>
+
+            <!-- Metal Stand Dimensions -->
+            <details class="section-block accordion">
+              <summary class="section-title accordion-head">
+                Medidas del mueble y tubos (tus datos)
+                <span class="chev">▾</span>
+              </summary>
+              <div class="accordion-body">
+                <div class="field-row">
+                  <label for="legRefMode">Cómo se midió "Pata a pata"</label>
+                  <select id="legRefMode" class="select-input">
+                    <option value="inner">Interior a interior (72 × 42 libre)</option>
+                    <option value="center">Centro a centro de tubos</option>
+                    <option value="outer">Exterior a exterior de tubos</option>
+                  </select>
+                </div>
+                <div id="standControls" class="controls-list"></div>
+              </div>
+            </details>
+
+            <!-- TV Dimensions -->
+            <details class="section-block accordion">
+              <summary class="section-title accordion-head">
+                Medidas de la TV y posición
+                <span class="chev">▾</span>
+              </summary>
+              <div class="accordion-body">
+                <div id="tvControls" class="controls-list"></div>
+                <button class="btn-secondary btn-sm" id="centerTVBtn">Centrar TV automáticamente</button>
+              </div>
+            </details>
+          </div>
+
+          <!-- TAB 2: CALCULOS (Exact Report of Image 2 + Round Tube Math) -->
+          <div class="tab-pane" id="tab-calculos">
+            <div class="section-block">
+              <div class="section-title">Cotas exactas de tu boceto (Imagen 2)</div>
+              <p class="help-text">Calculadas automáticamente suponiendo todo perfectamente centrado y aplicando tu holgura de corte.</p>
+              <div id="cutoutTable" class="metric-list"></div>
+            </div>
+
+            <div class="section-block">
+              <div class="section-title">Cálculo del tubo redondo (4 × 4 cm)</div>
+              <p class="help-text">Al medir un tubo redondo con regla en cuadrado (4 × 4 cm), el círculo inscrito tiene diámetro exacto igual al lado:</p>
+              <div id="tubeTable" class="metric-list"></div>
+            </div>
+
+            <div class="section-block">
+              <div class="section-title">Geometría de la estructura metálica</div>
+              <div id="frameTable" class="metric-list"></div>
+            </div>
+          </div>
+
+          <!-- TAB 3: SEGURIDAD -->
+          <div class="tab-pane" id="tab-seguridad">
+            <div class="section-block">
+              <div class="section-title">Diagnóstico para que la TV no se caiga</div>
+              <div id="safetyAlerts" class="alerts-list"></div>
+            </div>
+
+            <div class="section-block">
+              <div class="section-title">Apoyo de patas de la TV</div>
+              <div id="tvFootDetails" class="metric-list"></div>
+            </div>
+
+            <div class="section-block">
+              <div class="section-title">Recomendación de carpintería</div>
+              <div id="carpenterTips" class="tip-box"></div>
+            </div>
+          </div>
+
+          <!-- TAB 4: EXPORTAR -->
+          <div class="tab-pane" id="tab-exportar">
+            <div class="section-block">
+              <div class="section-title">Lleva tus medidas al carpintero</div>
+              <p class="help-text">Descarga el plano técnico a escala en SVG, imprime la hoja de corte o copia el resumen listo para enviar por WhatsApp.</p>
+
+              <div class="export-actions">
+                <button class="btn-primary" id="btnCopySummary">Copiar resumen de corte</button>
+                <button class="btn-secondary" id="btnDownloadSvg">Descargar plano 2D (.SVG)</button>
+                <button class="btn-secondary" id="btnPrint">Imprimir / Guardar PDF</button>
+                <button class="btn-ghost" id="btnReset">Restablecer medidas originales</button>
+              </div>
+              <div id="copyFeedback" class="copy-feedback" aria-live="polite"></div>
+            </div>
+
+            <div class="section-block">
+              <div class="section-title">Vista previa del texto de corte</div>
+              <pre id="summaryPreview" class="code-preview"></pre>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Dedicated Print Sheet (visible only when printing / exporting PDF) -->
+  <div class="print-only" id="printSheet"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
